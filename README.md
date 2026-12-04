@@ -1,163 +1,92 @@
-::: {align="center"}
+<div align="center">
+
 # Medical Store Management System
 
-**A Java desktop application for managing medical store operations using
-Java Swing, JDBC, and MySQL.**
-:::
+**A Java desktop application for managing medical store operations using Java Swing, JDBC, and MySQL.**
 
-------------------------------------------------------------------------
+</div>
+
+---
 
 ## Overview
 
-The **Medical Store Management System** is an academic team project that
-aims to organize the core operations of a medical store in one desktop
-application. The system is being developed with Java and object-oriented
-programming, with MySQL providing persistent storage through JDBC.
+The **Medical Store Management System** is an academic team project built with Java 17, Java Swing, JDBC, and MySQL 8.4. It organizes core pharmacy and medical store workflows—inventory tracking, supplier procurement, customer management, point-of-sale billing, receipt printing, and role-based user administration—inside a layered desktop application.
 
-The project is currently under active development. The database schema,
-JDBC connection setup, model classes, and DAO interfaces have been
-established. JDBC DAO implementations, business workflows, and the Swing
-user interface are being developed next.
+## Implemented Features & Modules
 
-> **Development status:** Work in progress. The repository is not yet a
-> finished, end-to-end application. Features listed as planned below
-> should not be interpreted as already implemented.
-
-## Project Goals
-
--   Organize medicine and stock information.
--   Maintain supplier and customer records.
--   Record purchases and sales.
--   Track purchase and sale line items.
--   Associate transactions with the system user who records them.
--   Use a relational database and a layered Java architecture that is
-    easier to test and maintain.
-
-## Planned Application Modules
-
-  -----------------------------------------------------------------------
-  Module                  Intended responsibility Status
-  ----------------------- ----------------------- -----------------------
-  User management         Store user records and  In progress
-                          support authentication
-
-  Medicine management     Maintain medicine       In progress
-                          details, expiry dates,
-                          prices, and quantities
-
-  Supplier management     Maintain supplier       Planned
-                          contact information
-
-  Customer management     Maintain customer       Planned
-                          contact information
-
-  Purchase management     Record purchases from   Planned
-                          suppliers and their
-                          line items
-
-  Sales management        Record customer sales,  Planned
-                          discounts, and sale
-                          line items
-
-  Inventory updates       Keep medicine           Planned
-                          quantities consistent
-                          with purchases and
-                          sales
-
-  Desktop interface       Provide forms and       Planned
-                          screens using Java
-                          Swing
-  -----------------------------------------------------------------------
-
-The exact available functionality will be updated as features are
-implemented and tested.
+| Module | Key Classes | Implemented Functionality |
+| :--- | :--- | :--- |
+| **Authentication & Roles** | `LoginFrame`, `AuthenticationService`, `UserDAOImpl` | Split-view login and account registration (`Admin`, `Pharmacist`, `Cashier`, `Staff`), salted `PBKDF2WithHmacSHA256` password hashing (210,000 iterations), and role-based portal routing in `MainFrame`. |
+| **Dashboards** | `DashboardPanel`, `PharmacistDashboardPanel`, `DashboardService` | **Admin Dashboard** with inventory, supplier, customer, purchase, and sales KPIs plus recent transaction audits; **Pharmacist & Sales Clerk Dashboard** with low-stock, expiring-soon, and POS quick actions. |
+| **Medicine Management** | `MedicinePanel`, `MedicineService`, `MedicineDAOImpl` | Add, edit, delete, and search medicines; track manufacturer, expiry date, selling price, and stock status (`In Stock`, `Low Stock` for `<= 10` units, `Out of Stock`). |
+| **Supplier Management** | `SupplierPanel`, `SupplierService`, `SupplierDAOImpl` | Full CRUD and search for supplier contacts, with foreign-key protection when referenced in purchase records. |
+| **Customer Management** | `CustomerPanel`, `CustomerService`, `CustomerDAOImpl` | Full CRUD and search for customer profiles, with foreign-key protection when referenced in sales records. |
+| **User Management** | `UserManagementPanel`, `UserService`, `UserDAOImpl` | Admin-only management of operator accounts and roles; never exposes password hashes and blocks deleting the active session user or users with recorded transactions. |
+| **Purchase Management** | `PurchasePanel`, `PurchaseService`, `PurchaseDAOImpl`, `PurchaseItemDAOImpl` | Multi-item supplier purchase invoices, payment method selection, historical invoice inspection, and atomic JDBC transactions that record headers/line items and increment medicine stock. |
+| **Sales & Receipts (POS)** | `SalesPanel`, `SalesService`, `SaleDAOImpl`, `SaleItemDAOImpl`, `ReceiptDialog` | Multi-item POS cart, discount validation, atomic concurrency-safe stock deduction (`Quantity >= ?`), sales history inspection, and printable/copyable customer receipts. |
 
 ## Technology Stack
 
-  Technology                Purpose
-  ------------------------- ----------------------------------------------------------
-  Java 17                   Application language and object-oriented design
-  Java Swing                Planned desktop graphical user interface
-  JDBC                      Java-to-MySQL database connectivity
-  MySQL Server 8.4          Relational database
-  MySQL Connector/J 8.4.0   JDBC driver
-  Maven                     Dependency management, compilation, tests, and packaging
-  JUnit 5                   Automated testing
+| Technology | Purpose |
+| :--- | :--- |
+| **Java 17** | Application language and object-oriented design |
+| **Java Swing** | Desktop graphical user interface (`UITheme` styling) |
+| **JDBC** | Java-to-MySQL database connectivity |
+| **MySQL Server 8.4** | Relational database |
+| **MySQL Connector/J 8.4.0** | JDBC driver |
+| **Maven** | Dependency management, compilation, and test execution |
+| **JUnit 5 (5.11.0)** | Automated unit and system testing |
 
 ## Architecture
 
-The project is organized around a simple layered structure:
+The project follows a layered architecture:
 
-``` text
-Swing UI
+```text
+Swing UI (ui/, ui/panel/, ui/dialog/)
    |
    v
-Business / Service Layer       (to be developed)
+Business / Service Layer (service/)
    |
    v
-DAO Interfaces                 (created)
+DAO Interfaces (dao/)
    |
    v
-JDBC DAO Implementations       (to be developed)
+JDBC DAO Implementations (dao/impl/)
    |
    v
-MySQL Database
+MySQL Database (configuration/DBconnection)
 ```
 
--   **Model layer:** Java classes representing the application's data.
--   **DAO interfaces:** Contracts describing database operations.
--   **DAO implementations:** Classes that will execute SQL using JDBC.
--   **Configuration:** A shared database connection helper.
--   **Service layer and UI:** Planned layers for business workflows and
-    user interaction.
+- **Model layer (`model/`):** POJOs representing `User`, `Medicine`, `Supplier`, `Customer`, `Purchase`, `PurchaseItem`, `Sale`, and `SaleItem`.
+- **DAO layer (`dao/`, `dao/impl/`):** Data access contracts and JDBC implementations using `PreparedStatement` and try-with-resources.
+- **Service layer (`service/`):** Input validation, session management, dashboard aggregation, and atomic JDBC transaction boundaries for purchases and sales.
+- **UI layer (`ui/`):** `LoginFrame`, `MainFrame` (role-based `CardLayout` shell), module panels, and `ReceiptDialog`.
+- **Utilities (`util/`):** `UITheme`, `FormatUtils`, `ValidationUtils`, and `SeedAdmin`.
 
 ## Database Design
 
-The database is named `medical_store_management_system` and contains
-eight tables:
+The database is named `medical_store_management_system` and contains eight InnoDB tables with foreign keys and `CHECK` constraints:
 
-  -----------------------------------------------------------------------
-  Table                               Purpose
-  ----------------------------------- -----------------------------------
-  `Users`                             Application user details and role
+| Table | Purpose |
+| :--- | :--- |
+| `Users` | Application user credentials (PBKDF2 hashes), full name, and role |
+| `Medicines` | Medicine name, manufacturer, expiry date, selling price, and quantity |
+| `Suppliers` | Supplier and contact details |
+| `Customers` | Customer contact details |
+| `Purchases` | Purchase header, supplier, user, date, payment method, and total amount |
+| `Purchase_Items` | Medicines, quantities, purchase prices, and subtotals per purchase |
+| `Sales` | Sale header, customer, user, date, discount, and total amount |
+| `Sale_Items` | Medicines, quantities, selling prices, and subtotals per sale |
 
-  `Medicines`                         Medicine name, manufacturer, expiry
-                                      date, selling price, and quantity
+Database SQL scripts are located at:
+- Schema: `src/main/resources/medical_store.sql`
+- Sample dataset (4 rows per table): `src/main/resources/sample_data.sql`
 
-  `Suppliers`                         Supplier and contact details
-
-  `Purchases`                         Purchase header, supplier, user,
-                                      date, amount, and payment method
-
-  `Purchase_Items`                    Medicines and quantities included
-                                      in each purchase
-
-  `Customers`                         Customer contact details
-
-  `Sales`                             Sale header, customer, user, date,
-                                      amount, and discount
-
-  `Sale_Items`                        Medicines and quantities included
-                                      in each sale
-  -----------------------------------------------------------------------
-
-Foreign keys connect transaction records to the relevant suppliers,
-customers, users, and medicines. The schema script is maintained at:
-
-``` text
-src/main/resources/medical_store.sql
-```
-
-**Database safety:** If you already created the project database, do not
-blindly rerun the SQL script. Inspect the script and your existing
-schema first; do not drop or recreate a database containing data just to
-set up the application.
+> **Database safety:** If you already created the project database, inspect the SQL scripts before running them. Do not drop or overwrite a database containing existing data.
 
 ## Project Structure
 
-The current repository follows this Maven layout:
-
-``` text
+```text
 medical-store-management/
 ├── .mvn/
 ├── src/
@@ -166,177 +95,206 @@ medical-store-management/
 │   │   │   ├── App.java
 │   │   │   ├── configuration/
 │   │   │   │   └── DBconnection.java
+│   │   │   ├── dao/
+│   │   │   │   ├── CustomerDAO.java
+│   │   │   │   ├── MedicineDAO.java
+│   │   │   │   ├── PurchaseDAO.java
+│   │   │   │   ├── PurchaseItemDAO.java
+│   │   │   │   ├── SaleDAO.java
+│   │   │   │   ├── SaleItemDAO.java
+│   │   │   │   ├── SupplierDAO.java
+│   │   │   │   ├── UserDAO.java
+│   │   │   │   └── impl/
+│   │   │   │       ├── CustomerDAOImpl.java
+│   │   │   │       ├── MedicineDAOImpl.java
+│   │   │   │       ├── PurchaseDAOImpl.java
+│   │   │   │       ├── PurchaseItemDAOImpl.java
+│   │   │   │       ├── SaleDAOImpl.java
+│   │   │   │       ├── SaleItemDAOImpl.java
+│   │   │   │       ├── SupplierDAOImpl.java
+│   │   │   │       └── UserDAOImpl.java
 │   │   │   ├── model/
-│   │   │   │   ├── User.java
+│   │   │   │   ├── Customer.java
 │   │   │   │   ├── Medicine.java
-│   │   │   │   ├── Supplier.java
 │   │   │   │   ├── Purchase.java
 │   │   │   │   ├── PurchaseItem.java
-│   │   │   │   ├── Customer.java
 │   │   │   │   ├── Sale.java
-│   │   │   │   └── SaleItem.java
-│   │   │   └── dao/
-│   │   │       ├── UserDAO.java
-│   │   │       ├── MedicineDAO.java
-│   │   │       ├── SupplierDAO.java
-│   │   │       ├── PurchaseDAO.java
-│   │   │       ├── PurchaseItemDAO.java
-│   │   │       ├── CustomerDAO.java
-│   │   │       ├── SaleDAO.java
-│   │   │       └── SaleItemDAO.java
+│   │   │   │   ├── SaleItem.java
+│   │   │   │   ├── Supplier.java
+│   │   │   │   └── User.java
+│   │   │   ├── service/
+│   │   │   │   ├── AuthenticationService.java
+│   │   │   │   ├── CustomerService.java
+│   │   │   │   ├── DashboardService.java
+│   │   │   │   ├── MedicineService.java
+│   │   │   │   ├── PurchaseService.java
+│   │   │   │   ├── SalesService.java
+│   │   │   │   ├── SupplierService.java
+│   │   │   │   └── UserService.java
+│   │   │   ├── ui/
+│   │   │   │   ├── LoginFrame.java
+│   │   │   │   ├── MainFrame.java
+│   │   │   │   ├── dialog/
+│   │   │   │   │   └── ReceiptDialog.java
+│   │   │   │   └── panel/
+│   │   │   │       ├── CustomerPanel.java
+│   │   │   │       ├── DashboardPanel.java
+│   │   │   │       ├── MedicinePanel.java
+│   │   │   │       ├── PharmacistDashboardPanel.java
+│   │   │   │       ├── PurchasePanel.java
+│   │   │   │       ├── SalesPanel.java
+│   │   │   │       ├── SupplierPanel.java
+│   │   │   │       └── UserManagementPanel.java
+│   │   │   └── util/
+│   │   │       ├── FormatUtils.java
+│   │   │       ├── SeedAdmin.java
+│   │   │       ├── UITheme.java
+│   │   │       └── ValidationUtils.java
 │   │   └── resources/
-│   │       └── medical_store.sql
+│   │       ├── images/
+│   │       │   ├── medicine_pills_bg.jpg
+│   │       │   └── medicine_pills_bg.png
+│   │       ├── medical_store.sql
+│   │       └── sample_data.sql
 │   └── test/java/com/medicalstore/
+│       ├── AppTest.java
+│       ├── ComprehensiveSystemTest.java
+│       ├── DBConnectionTest.java
+│       ├── service/BusinessServiceTest.java
+│       └── util/
+│           ├── FormatUtilsTest.java
+│           ├── PasswordSecurityTest.java
+│           └── ValidationUtilsTest.java
 ├── .gitignore
 ├── pom.xml
-└── README.md
+├── README.md
+└── run.bat
 ```
-
-The `dao/impl/` package will hold the JDBC implementations as they are
-added.
 
 ## Getting Started
 
 ### 1. Prerequisites
 
-Install the following:
+- **JDK 17**
+- **Git**
+- **MySQL Server 8.4**
+- **Apache Maven**
+- An IDE such as Visual Studio Code, IntelliJ IDEA, or Eclipse
 
--   JDK 17
--   Git
--   MySQL Server 8.4
--   Maven (or use the Maven Wrapper included in the repository)
--   An IDE such as Visual Studio Code, IntelliJ IDEA, or Eclipse
+Verify installations in PowerShell:
 
-Check your installations in PowerShell:
-
-``` powershell
+```powershell
 java -version
 git --version
 mysql --version
 mvn -version
 ```
 
-If Maven is not installed globally, the Maven Wrapper can be used from
-the project root:
-
-``` powershell
-.\mvnw.cmd -version
-```
-
 ### 2. Clone the repository
 
-``` powershell
+```powershell
 git clone https://github.com/ArchitShah1008/medical-store-management.git
 cd medical-store-management
 ```
 
 ### 3. Set up the database
 
-1.  Start your local MySQL Server.
-2.  Sign in using your own MySQL account.
-3.  Confirm that the database `medical_store_management_system` and its
-    eight tables exist.
-4.  If you are setting up a fresh database, inspect
-    `src/main/resources/medical_store.sql` and run it using the MySQL
-    client according to the script's contents.
+1. Start your local MySQL Server and create the `medical_store_management_system` database if it does not already exist:
+   ```sql
+   CREATE DATABASE IF NOT EXISTS medical_store_management_system;
+   ```
+2. Run the schema script (`src/main/resources/medical_store.sql`) from the MySQL client:
+   ```sql
+   SOURCE C:/path/to/medical-store-management/src/main/resources/medical_store.sql;
+   ```
+3. *(Optional)* Load sample data (`src/main/resources/sample_data.sql`) for testing:
+   ```sql
+   SOURCE C:/path/to/medical-store-management/src/main/resources/sample_data.sql;
+   ```
+   Sample accounts included in `sample_data.sql`:
+   - `admin` / `admin123` (Admin)
+   - `pharmacist_john` / `pharma123` (Pharmacist)
+   - `pharmacist_sarah` / `pharma123` (Pharmacist)
+   - `cashier_mike` / `cashier123` (Sales Clerk)
 
-For example, from the MySQL command-line client, a script can be loaded
-using an absolute path:
-
-``` sql
-SOURCE C:/path/to/medical-store-management/src/main/resources/medical_store.sql;
-```
-
-Replace the example path with the actual path on your computer. Only run
-the script after checking whether it contains statements that could
-alter or delete existing data.
+   Alternatively, you can create or reset the `admin` account using `SeedAdmin`:
+   ```powershell
+   mvn exec:java "-Dexec.mainClass=com.medicalstore.util.SeedAdmin"
+   ```
 
 ### 4. Configure the database password
 
-`com.medicalstore.configuration.DBconnection` reads the MySQL password
-from the `MEDICAL_STORE_DB_PASSWORD` environment variable. The current
-local connection settings use:
+`com.medicalstore.configuration.DBconnection` connects to:
+- **Host:** `localhost`
+- **Port:** `3306`
+- **Database:** `medical_store_management_system`
+- **Username:** `root`
+- **Password:** read from the `MEDICAL_STORE_DB_PASSWORD` environment variable
 
--   Host: `localhost`
--   Port: `3306`
--   Database: `medical_store_management_system`
--   Username: `root`
--   Password: supplied through the environment variable
+In PowerShell, set the environment variable for the current terminal session:
 
-In a **PowerShell terminal**, set the password for that terminal
-session:
-
-``` powershell
+```powershell
 $secure = Read-Host "Enter MySQL password" -AsSecureString
 $env:MEDICAL_STORE_DB_PASSWORD = [System.Net.NetworkCredential]::new("", $secure).Password
 ```
 
-Run Maven commands in the same terminal. The variable must be set again
-when you open a new terminal session.
-
 To clear it from the current session:
 
-``` powershell
+```powershell
 Remove-Item Env:MEDICAL_STORE_DB_PASSWORD
 ```
 
-Never put your actual password in Java source code, the README, SQL
-files, screenshots, or Git commits.
+Never commit passwords or local credentials to source code, the README, SQL files, or Git history.
 
-### 5. Build and test
+### 5. Run the application
 
-Run commands from the directory containing `pom.xml`:
+On Windows, you can launch the app directly with `run.bat` (which prompts for `MEDICAL_STORE_DB_PASSWORD` if unset and runs `mvn exec:java`):
 
-``` powershell
+```powershell
+.\run.bat
+```
+
+Or run directly with Maven after setting `MEDICAL_STORE_DB_PASSWORD`:
+
+```powershell
+mvn compile exec:java
+```
+
+### 6. Build and test
+
+Run the full test suite (requires MySQL running and `MEDICAL_STORE_DB_PASSWORD` set for `DBConnectionTest`):
+
+```powershell
 mvn clean test
 ```
 
-This removes old build output, recompiles the application and tests, and
-runs the automated tests. The database connection test requires MySQL to
-be running and `MEDICAL_STORE_DB_PASSWORD` to be set correctly.
+Run the unit and system tests without a live MySQL connection (excluding `DBConnectionTest`):
 
-Other useful commands:
-
-``` powershell
-mvn test
-mvn clean package
-mvn -version
+```powershell
+mvn test "-Dtest=!DBConnectionTest"
 ```
 
-`mvn -DskipTests package` skips test execution and should not be used as
-evidence that the tests pass.
+Package the application:
 
-**Current limitation:** A successful test run verifies only the code and
-tests that exist at that time. It does not prove that unfinished DAO
-methods or planned application modules work.
+```powershell
+mvn clean package
+```
 
 ## Development Conventions
 
--   Use Java 17-compatible code.
--   Keep source files in the existing Maven directories and packages.
--   Treat the DAO interfaces as contracts; coordinate before changing
-    method signatures.
--   Obtain database connections through `DBconnection.getConnection()`.
--   Use `PreparedStatement` for parameterized SQL and try-with-resources
-    for JDBC resources.
--   Use `BigDecimal` for monetary values.
--   Use the column names and foreign keys defined in
-    `medical_store.sql`.
--   Use transactions for workflows that update multiple related records,
-    such as sales, sale items, and stock.
--   Add or update tests when implementing functionality.
--   Never commit passwords, local configuration secrets, IDE-specific
-    files, or generated `target/` output.
+- Use Java 17-compatible code within the existing Maven package structure.
+- Obtain database connections through `DBconnection.getConnection()`.
+- Use `PreparedStatement` for parameterized SQL and try-with-resources for JDBC resources.
+- Use `BigDecimal` for all monetary calculations and `FormatUtils` / `ValidationUtils` for formatting and validation.
+- Use atomic JDBC transactions (`setAutoCommit(false)` with rollback on error) for multi-table workflows such as purchases and sales.
+- Never store or display plaintext passwords or expose password hashes in UI tables or logs.
+- Never commit secrets, IDE files, or `target/` build output.
 
 ## Contributing
 
-This is a collaborative project. Contributors should work on separate
-feature branches and submit pull requests for review rather than pushing
-assigned implementation work directly to `main`.
+Contributors should work on feature branches and submit pull requests into `main`:
 
-Example workflow:
-
-``` powershell
+```powershell
 git switch main
 git pull origin main
 git switch -c feature/your-task-name
@@ -348,42 +306,31 @@ git diff --check
 
 git add path/to/your/changed/files
 git diff --cached
-git diff --cached --check
 git commit -m "Describe the change"
 git push -u origin feature/your-task-name
 ```
 
-Open a pull request on GitHub from your feature branch into `main`.
-Explain what changed and which tests you ran.
-
 ## Roadmap
 
--   [x] Establish the Maven project and Java 17 configuration
--   [x] Configure the MySQL JDBC connection
--   [x] Create the database schema
--   [x] Create the eight model classes
--   [x] Define the eight DAO interfaces
--   [ ] Implement and test the eight JDBC DAOs
--   [ ] Complete transaction-safe purchase, sales, and inventory
-    workflows
--   [ ] Build the Java Swing screens
--   [ ] Integrate the UI, service logic, and database layer
--   [ ] Perform end-to-end testing and prepare a runnable release
+- [x] Establish the Maven project and Java 17 configuration
+- [x] Configure the MySQL JDBC connection
+- [x] Create the database schema and sample dataset
+- [x] Create the eight model classes
+- [x] Define and implement the eight JDBC DAOs
+- [x] Implement service layer and transaction-safe purchase, sales, and inventory workflows
+- [x] Build the Java Swing screens (`LoginFrame`, `MainFrame`, role dashboards, CRUD panels, POS, `ReceiptDialog`)
+- [x] Add automated unit and system tests (`ComprehensiveSystemTest`, `BusinessServiceTest`, utility tests)
+- [ ] Prepare an executable fat/shaded JAR release for standalone distribution
 
 ## Team
 
--   **Project lead:** Archit Shah
--   **Contributors:** Parth and Suhas
+- **Project lead:** Archit Shah
+- **Contributors:** Parth and Suhas
 
 ## Project Disclaimer
 
-This repository is an academic software project and is under active
-development. It is not intended for production pharmacy operations.
-Real-world use would require additional security, data protection,
-auditability, correctness, and regulatory review.
+This repository is an academic software project. It is not intended for production pharmacy operations; real-world deployment would require additional security, auditing, compliance, and regulatory review.
 
 ## License
 
-No license has been selected in this repository yet. Until a license is
-added, do not assume that the code is licensed for unrestricted reuse or
-redistribution.
+No license has been selected in this repository yet. Until a license is added, do not assume that the code is licensed for unrestricted reuse or redistribution.
